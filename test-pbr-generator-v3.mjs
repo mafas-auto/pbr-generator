@@ -6,8 +6,11 @@
 //   3. the "co se nejspíš…" prediction block present
 //   4. §41 anchoring present + závěr present
 //   5. per-type norm signatures correct
+// It also runs the leak check on server.js's own generateDraft: the container ships only
+// server.js, and that engine is a separate, older one (not a copy of v3).
 // Run: node test-pbr-generator-v3.mjs   (exit 0 = pass, 1 = fail)
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { createContext, runInContext } from 'node:vm';
 
 const html = readFileSync(new URL('./pbr-generator-v3.html', import.meta.url), 'utf8');
@@ -84,7 +87,37 @@ sig('sklad',       ['ČSN 73 0845']);
 sig('zemedelsky',  ['ČSN 73 0842']);
 sig('garaz',       ['ČSN 73 0804']);
 
+// server.js engine. The http stub keeps the server from listening; v3-only blocks (prediction,
+// § 41 anchoring) do not exist in this engine, so only the legal checks apply.
+const realRequire = createRequire(import.meta.url);
+const sctx = {
+  require: m => m === 'http' ? { createServer: () => ({ listen() {} }) } : realRequire(m),
+  process: { env: {} }, console,
+};
+createContext(sctx);
+runInContext(readFileSync(new URL('./server.js', import.meta.url), 'utf8') +
+  '\n;globalThis.SERVER_DRUHY = Object.keys(DRUHY);', sctx);
+let serverCount = 0;
+for (const druh of [...sctx.SERVER_DRUHY, 'neznamy', '']) {
+  for (const kategorie of ['I', 'II', 'III', '']) {
+    for (const konstrukce of ['nehořlavý', 'smíšený', 'hořlavý', '']) {
+      serverCount++;
+      const out = sctx.generateDraft({ druh, kategorie, konstrukce, nazev: 'TEST', podlaziNad: '2',
+        podlaziPod: '0', vyska: '6,0', plocha: '180', osoby: '30', popis: 'test' });
+      const id = `server.js ${druh || 'none'}/${kategorie || 'none'}/${konstrukce || 'none'}`;
+      for (const p of LEAK_PATTERNS) {
+        const m = out.match(p.re);
+        if (m) failures.push(`${id} LEAK[${p.name}]: "${m[0]}"`);
+      }
+      if (!out.includes('[DOPLŇ HODNOTU DLE ČSN')) failures.push(`${id}: no placeholders`);
+      if (!out.includes('není projektovou dokumentací')) failures.push(`${id}: no HITL disclaimer`);
+      if (!/ZÁVĚR/.test(out)) failures.push(`${id}: no závěr`);
+    }
+  }
+}
+
 console.log(`Enumerated ${count} druh×stupeň×flag combinations.`);
+console.log(`Enumerated ${serverCount} server.js druh×kategorie×konstrukce combinations.`);
 console.log(`Output lengths sampled per type:`, Object.fromEntries(DRUHY.map(t => [t, sampleLens[t]])));
 if (failures.length) {
   console.log(`\nFAIL — ${failures.length} issue(s):`);
@@ -92,6 +125,6 @@ if (failures.length) {
   if (failures.length > 40) console.log(`  … +${failures.length - 40} more`);
   process.exit(1);
 } else {
-  console.log(`\nPASS — no ČSN value leaks, placeholders + prediction block + §41 anchors intact across all ${count} combinations.`);
+  console.log(`\nPASS — no ČSN value leaks, placeholders + prediction block + §41 anchors intact across all ${count} combinations; server.js engine: no leaks across ${serverCount}.`);
   process.exit(0);
 }
