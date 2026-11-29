@@ -81,13 +81,17 @@ Enumerates 864 building-type × stage × characteristic combinations and asserts
 engine still emits zero ČSN values, intact placeholders, the prediction block and the
 § 41 anchoring. Must print `PASS`. (The test only exercises the generator engine, not
 the visual layer, so it is the safety net for "did my markup change break the wiring".)
+It also runs the leak check on the separate engine inside `server.js`. CI runs the test on
+every pull request and every push to `main` (`.github/workflows/test.yml`).
 
 ## Files
 - `pbr-generator-v3.html` — **current app** (redesign target).
 - `pbr-generator-v2.html`, `pbr-generator.html` — earlier iterations, reference only.
 - `test-pbr-generator-v3.mjs` — the 864-combo engine regression test.
-- `server.js`, `Dockerfile`, `docker-compose.yml` — a trivial static server + container
-  for hosting the file behind a tunnel. Not needed to work on the design.
+- `server.js`, `Dockerfile`, `docker-compose.yml` — a small server + container behind a
+  tunnel. It does **not** serve `pbr-generator-v3.html`: it embeds its own page and an older,
+  simpler `generateDraft` (8 building types, no stage, no characteristics, no prediction
+  block). Not needed to work on the design.
 - `RESEARCH-pbr-examples.md` — the real PBŘ examples the section spine was built from.
 
 ## The legal line (context for why placeholders matter)

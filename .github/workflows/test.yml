@@ -1,0 +1,22 @@
+# Legal invariant test: no ČSN normative value may appear in any generated draft.
+# Covers both engines, pbr-generator-v3.html and the one inside server.js (what the container ships).
+
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  legal-invariant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test-pbr-generator-v3.mjs
