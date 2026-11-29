@@ -26,3 +26,10 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+  # The docker ecosystem reads only the Dockerfile; this one reads docker-compose.yml (cloudflared).
+  # No major ignore: cloudflared uses calendar versions, so the yearly bump would count as major.
+  - package-ecosystem: docker-compose
+    directories:
+      - "/"
+    multi-ecosystem-group: dependencies
+    patterns: ["*"]
