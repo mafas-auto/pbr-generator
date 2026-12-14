@@ -2,6 +2,7 @@
 # Major upgrades are planned work: ignored here, still covered by security alerts and security updates.
 # Own repos merge the pull request automatically after green checks (vault: Automatizace/uklid-zavislosti/FLOW.md);
 # a repo without CI checks is never merged. Standard: boilerplate README, section Dependencies.
+# cooldown: a release is offered only once it is 7 days old; poisoned npm and pip versions are usually found and pulled within days (risk assessment 14.12.2026, section 2).
 version: 2
 multi-ecosystem-groups:
   dependencies:
@@ -11,6 +12,8 @@ multi-ecosystem-groups:
     open-pull-requests-limit: 1
 updates:
   - package-ecosystem: github-actions
+    cooldown:
+      default-days: 7
     directories:
       - "/"
     multi-ecosystem-group: dependencies
@@ -19,6 +22,8 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
+    cooldown:
+      default-days: 7
     directories:
       - "/"
     multi-ecosystem-group: dependencies
